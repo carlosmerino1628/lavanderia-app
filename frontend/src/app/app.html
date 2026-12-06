@@ -1,0 +1,90 @@
+<!-- Barra superior promocional -->
+<div class="bg-lavanderia text-white py-2 small">
+  <div class="container d-flex flex-wrap justify-content-between align-items-center">
+    <div>
+      <i class="bi bi-truck me-1"></i>
+      <strong>¡RECOJO Y ENTREGA GRATIS!</strong> Agenda tu pedido en tienda o en línea
+    </div>
+    <div class="d-none d-md-flex gap-4">
+      <span><i class="bi bi-geo-alt-fill me-1"></i> Av. Ejército 410, Yanahuara, Arequipa</span>
+      <span><i class="bi bi-telephone-fill me-1"></i> (054) 254-890</span>
+    </div>
+  </div>
+</div>
+
+<!-- Menú de navegación principal -->
+<nav class="navbar navbar-expand-lg navbar-light bg-white shadow-sm sticky-top">
+  <div class="container">
+    <a class="navbar-brand fw-bold d-flex align-items-center text-lavanderia" routerLink="/">
+      <i class="bi bi-droplet-fill fs-3 me-2 text-primary"></i>
+      <div>
+        <span class="d-block lh-1">LAVANDERÍA</span>
+        <small class="text-muted fw-normal" style="font-size: 0.75rem">CUIDADO PROFESIONAL</small>
+      </div>
+    </a>
+
+    <button
+      class="navbar-toggler"
+      type="button"
+      data-bs-toggle="collapse"
+      data-bs-target="#menuPrincipal"
+    >
+      <span class="navbar-toggler-icon"></span>
+    </button>
+
+    <div class="collapse navbar-collapse" id="menuPrincipal">
+      <ul class="navbar-nav mx-auto mb-2 mb-lg-0 fw-semibold">
+        <li class="nav-item">
+          <a
+            class="nav-link px-3"
+            routerLink="/"
+            routerLinkActive="active text-lavanderia"
+            [routerLinkActiveOptions]="{ exact: true }"
+            >Inicio</a
+          >
+        </li>
+        <li class="nav-item">
+          <a class="nav-link px-3" routerLink="/pedidos" routerLinkActive="active text-lavanderia"
+            >Pedidos</a
+          >
+        </li>
+        <li class="nav-item">
+          <a class="nav-link px-3" routerLink="/servicios" routerLinkActive="active text-lavanderia"
+            >Tarifas y Servicios</a
+          >
+        </li>
+        <li class="nav-item">
+          <a class="nav-link px-3" routerLink="/clientes" routerLinkActive="active text-lavanderia"
+            >Clientes</a
+          >
+        </li>
+      </ul>
+
+      <a routerLink="/pedidos" class="btn btn-lavanderia px-4 py-2 rounded-pill">
+        <i class="bi bi-plus-circle me-1"></i> Registrar Pedido
+      </a>
+    </div>
+  </div>
+</nav>
+
+<!-- Contenido dinámico de cada pantalla -->
+<main>
+  <router-outlet></router-outlet>
+</main>
+
+<!-- Pie de página -->
+<footer class="bg-lavanderia text-white py-4 mt-5">
+  <div class="container">
+    <div class="row gy-3 align-items-center">
+      <div class="col-md-6">
+        <h5 class="fw-bold mb-1">Lavandería Cuidado Profesional</h5>
+        <p class="small mb-0 text-white-50">
+          Av. Ejército 410, Yanahuara • Lun - Sáb: 8:00 AM - 8:00 PM
+        </p>
+      </div>
+      <div class="col-md-6 text-md-end small text-white-50">
+        © 2026 Sistema de Gestión de Pedidos - Todos los derechos reservados.
+      </div>
+    </div>
+  </div>
+</footer>

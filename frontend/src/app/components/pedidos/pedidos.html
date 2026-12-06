@@ -1,0 +1,319 @@
+<div class="container py-5">
+  <!-- Encabezado -->
+  <div class="mb-4">
+    <small class="text-uppercase fw-bold" style="color: var(--verde-eco)"
+      >Recepción y Seguimiento</small
+    >
+    <h2 class="fw-bold text-lavanderia mb-0">GESTIÓN DE PEDIDOS</h2>
+  </div>
+
+  <!-- TARJETAS DE RESUMEN DE CAJA DEL DÍA -->
+  <div class="row g-3 mb-4">
+    <div class="col-6 col-md-3">
+      <div class="card border-0 shadow-sm rounded-3 h-100 border-start border-4 border-success">
+        <div class="card-body">
+          <small class="text-muted fw-semibold d-block">Cobrado Hoy</small>
+          <h4 class="fw-bold mb-0 mt-1" style="color: var(--verde-eco)">
+            {{ totalCobradoHoy() | currency: 'PEN' : 'S/ ' }}
+          </h4>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-6 col-md-3">
+      <div class="card border-0 shadow-sm rounded-3 h-100 border-start border-4 border-warning">
+        <div class="card-body">
+          <small class="text-muted fw-semibold d-block">Por Cobrar Hoy</small>
+          <h4 class="fw-bold text-dark mb-0 mt-1">
+            {{ totalPorCobrarHoy() | currency: 'PEN' : 'S/ ' }}
+          </h4>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-6 col-md-3">
+      <div class="card border-0 shadow-sm rounded-3 h-100 border-start border-4 border-primary">
+        <div class="card-body">
+          <small class="text-muted fw-semibold d-block">Pedidos de Hoy</small>
+          <h4 class="fw-bold text-lavanderia mb-0 mt-1">{{ cantidadPedidosHoy() }} tickets</h4>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-6 col-md-3">
+      <div class="card border-0 shadow-sm rounded-3 h-100 border-start border-4 border-info">
+        <div class="card-body">
+          <small class="text-muted fw-semibold d-block">Listos en Estante</small>
+          <h4 class="fw-bold text-lavanderia mb-0 mt-1">
+            {{ cantidadListosParaEntrega() }} pedidos
+          </h4>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  @if (mensajeExito()) {
+    <div class="alert alert-success shadow-sm" role="alert">
+      <i class="bi bi-check-circle-fill me-2"></i> {{ mensajeExito() }}
+    </div>
+  }
+
+  @if (mensajeError()) {
+    <div class="alert alert-danger shadow-sm" role="alert">
+      <i class="bi bi-exclamation-triangle-fill me-2"></i> {{ mensajeError() }}
+    </div>
+  }
+
+  <div class="row g-4">
+    <div class="col-lg-5">
+      <div class="card border-0 shadow-sm rounded-3">
+        <div class="card-header bg-lavanderia text-white py-3">
+          <h5 class="mb-0 fw-bold">
+            <i class="bi bi-bag-plus-fill me-2"></i> Registrar Nuevo Pedido
+          </h5>
+        </div>
+
+        <div class="card-body p-4">
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Cliente *</label>
+            <select class="form-select" [(ngModel)]="clienteSeleccionadoId">
+              <option [ngValue]="null">-- Selecciona un cliente --</option>
+              @for (c of listaClientes(); track c.id) {
+                <option [ngValue]="c.id">{{ c.nombre }} — {{ c.telefono }}</option>
+              }
+            </select>
+          </div>
+
+          <div class="row g-2 mb-3">
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Estado de Pago</label>
+              <select class="form-select" [(ngModel)]="estadoPago">
+                <option value="PENDIENTE">Pendiente de Pago</option>
+                <option value="ADELANTO">Dejó Adelanto</option>
+                <option value="PAGADO">Pagado Completo</option>
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Observaciones</label>
+              <input
+                type="text"
+                class="form-control"
+                [(ngModel)]="observaciones"
+                placeholder="Ej. Entregar 6pm"
+              />
+            </div>
+          </div>
+
+          <hr class="my-3" />
+
+          <h6 class="fw-bold text-lavanderia mb-2">
+            <i class="bi bi-plus-square me-1"></i> Agregar Prendas o Kilos
+          </h6>
+
+          <div class="mb-2">
+            <select class="form-select form-select-sm" [(ngModel)]="servicioSeleccionadoId">
+              <option [ngValue]="null">-- Elige un servicio --</option>
+              @for (s of listaServicios(); track s.id) {
+                <option [ngValue]="s.id">
+                  {{ s.nombre }} ({{ s.precioUnitario | currency: 'PEN' : 'S/ ' }} /
+                  {{ s.unidadMedida }})
+                </option>
+              }
+            </select>
+          </div>
+
+          <div class="row g-2 mb-2">
+            <div class="col-4">
+              <input
+                type="number"
+                step="0.5"
+                min="0.5"
+                class="form-control form-control-sm"
+                [(ngModel)]="cantidadItem"
+                placeholder="Cant."
+              />
+            </div>
+            <div class="col-8">
+              <input
+                type="text"
+                class="form-control form-control-sm"
+                [(ngModel)]="descripcionPrenda"
+                placeholder="Detalle (ej. 3 polos, 1 jean)"
+              />
+            </div>
+          </div>
+
+          <div class="d-grid mb-3">
+            <button
+              type="button"
+              class="btn btn-outline-primary btn-sm fw-semibold"
+              (click)="agregarAlCarrito()"
+            >
+              <i class="bi bi-plus-circle me-1"></i> Añadir al Pedido
+            </button>
+          </div>
+
+          @if (detallesCarrito().length > 0) {
+            <div class="table-responsive border rounded mb-3">
+              <table class="table table-sm align-middle mb-0 small">
+                <thead class="table-light">
+                  <tr>
+                    <th>Servicio</th>
+                    <th class="text-center">Cant.</th>
+                    <th class="text-end">Subtotal</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (item of detallesCarrito(); track $index) {
+                    <tr>
+                      <td>
+                        <div class="fw-semibold">{{ item.servicio.nombre }}</div>
+                        @if (item.descripcionPrenda) {
+                          <small class="text-muted">{{ item.descripcionPrenda }}</small>
+                        }
+                      </td>
+                      <td class="text-center">{{ item.cantidad }}</td>
+                      <td class="text-end fw-bold">
+                        {{ item.subtotal | currency: 'PEN' : 'S/ ' }}
+                      </td>
+                      <td class="text-end">
+                        <button
+                          type="button"
+                          class="btn btn-link text-danger p-0"
+                          (click)="quitarDelCarrito($index)"
+                        >
+                          <i class="bi bi-x-circle-fill"></i>
+                        </button>
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+                <tfoot class="table-light">
+                  <tr>
+                    <td colspan="2" class="fw-bold text-lavanderia">TOTAL ESTIMADO:</td>
+                    <td colspan="2" class="text-end fw-bold fs-6 text-lavanderia">
+                      {{ calcularTotalCarrito() | currency: 'PEN' : 'S/ ' }}
+                    </td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+          }
+
+          <div class="d-grid">
+            <button type="button" class="btn btn-lavanderia py-2" (click)="guardarPedido()">
+              <i class="bi bi-check2-circle me-1"></i> Confirmar y Registrar Pedido
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="col-lg-7">
+      <div class="card border-0 shadow-sm rounded-3">
+        <div class="card-body p-4">
+          <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+            <h5 class="fw-bold text-lavanderia mb-0">Pedidos Registrados</h5>
+            <div class="d-flex align-items-center gap-2">
+              <label class="small text-muted fw-semibold">Filtrar:</label>
+              <select
+                class="form-select form-select-sm w-auto"
+                [(ngModel)]="filtroEstado"
+                (change)="cargarPedidos()"
+              >
+                <option value="TODOS">Todos los estados</option>
+                <option value="RECIBIDO">Recibido</option>
+                <option value="EN_PROCESO">En Proceso</option>
+                <option value="LISTO">Listo para Entrega</option>
+                <option value="ENTREGADO">Entregado</option>
+              </select>
+            </div>
+          </div>
+
+          @for (p of listaPedidos(); track p.id) {
+            <div class="card mb-3 border shadow-none rounded-3">
+              <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start mb-2">
+                  <div>
+                    <span class="badge bg-lavanderia me-2">Ticket #{{ p.id }}</span>
+                    <strong class="text-lavanderia fs-6">{{ p.cliente.nombre }}</strong>
+                    <span class="text-muted small ms-2">
+                      <i class="bi bi-telephone"></i> {{ p.cliente.telefono }}
+                    </span>
+                  </div>
+                  <div class="text-end">
+                    <div class="fw-bold fs-5 text-lavanderia">
+                      {{ p.totalPagar | currency: 'PEN' : 'S/ ' }}
+                    </div>
+                    <span
+                      class="badge"
+                      [class.bg-success]="p.estadoPago === 'PAGADO'"
+                      [class.bg-warning]="p.estadoPago !== 'PAGADO'"
+                      [class.text-dark]="p.estadoPago !== 'PAGADO'"
+                    >
+                      {{ p.estadoPago }}
+                    </span>
+                  </div>
+                </div>
+
+                <ul class="list-unstyled small bg-light p-2 rounded mb-3">
+                  @for (det of p.detalles; track det.id) {
+                    <li class="d-flex justify-content-between border-bottom py-1">
+                      <span>
+                        <strong>{{ det.cantidad }}</strong> x {{ det.servicio.nombre }}
+                        @if (det.descripcionPrenda) {
+                          <span class="text-muted">({{ det.descripcionPrenda }})</span>
+                        }
+                      </span>
+                      <span class="fw-semibold">{{ det.subtotal | currency: 'PEN' : 'S/ ' }}</span>
+                    </li>
+                  }
+                </ul>
+
+                @if (p.observaciones) {
+                  <p class="small text-muted mb-3">
+                    <i class="bi bi-chat-left-text me-1"></i> <em>{{ p.observaciones }}</em>
+                  </p>
+                }
+
+                <div
+                  class="d-flex flex-wrap justify-content-between align-items-center gap-2 pt-2 border-top"
+                >
+                  <div class="d-flex align-items-center gap-2">
+                    <span class="small fw-semibold text-muted">Estado:</span>
+                    <select
+                      class="form-select form-select-sm w-auto fw-semibold"
+                      [ngModel]="p.estado"
+                      (ngModelChange)="cambiarEstado(p.id, $event)"
+                    >
+                      <option value="RECIBIDO">RECIBIDO</option>
+                      <option value="EN_PROCESO">EN PROCESO</option>
+                      <option value="LISTO">LISTO</option>
+                      <option value="ENTREGADO">ENTREGADO</option>
+                    </select>
+                  </div>
+
+                  <div class="d-flex align-items-center gap-2">
+                    @if (p.estadoPago !== 'PAGADO') {
+                      <button class="btn btn-sm btn-success" (click)="marcarComoPagado(p.id)">
+                        <i class="bi bi-cash-coin me-1"></i> Cobrar / Marcar Pagado
+                      </button>
+                    }
+                    <small class="text-muted">{{
+                      p.fechaRecepcion | date: 'dd/MM/yyyy HH:mm'
+                    }}</small>
+                  </div>
+                </div>
+              </div>
+            </div>
+          } @empty {
+            <div class="text-center py-5 text-muted">
+              <i class="bi bi-inbox display-4 d-block mb-2"></i>
+              No hay pedidos registrados con este filtro.
+            </div>
+          }
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

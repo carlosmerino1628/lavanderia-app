@@ -1,0 +1,39 @@
+:root {
+  --azul-primario: #0f3d68;
+  --azul-oscuro: #092642;
+  --azul-suave: #ebf4fa;
+  --verde-eco: #1e8e5a;
+  --gris-fondo: #f8fafc;
+}
+
+body {
+  background-color: var(--gris-fondo);
+  font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  color: #1e293b;
+}
+
+.bg-lavanderia {
+  background-color: var(--azul-primario) !important;
+}
+
+.text-lavanderia {
+  color: var(--azul-primario) !important;
+}
+
+.btn-lavanderia {
+  background-color: var(--azul-primario);
+  color: #ffffff;
+  border: none;
+  font-weight: 600;
+}
+
+.btn-lavanderia:hover {
+  background-color: var(--azul-oscuro);
+  color: #ffffff;
+}
+
+.badge-eco {
+  background-color: #e6f4ed;
+  color: var(--verde-eco);
+  font-weight: 600;
+}
