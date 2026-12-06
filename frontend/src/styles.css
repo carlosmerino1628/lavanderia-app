@@ -37,3 +37,13 @@ body {
   color: var(--verde-eco);
   font-weight: 600;
 }
+
+app-root {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+app-root > main {
+  flex: 1 0 auto;
+}
