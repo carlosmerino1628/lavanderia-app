@@ -154,7 +154,7 @@
               </tr>
             </thead>
             <tbody>
-              @for (item of servicios; track item.id) {
+              @for (item of servicios(); track item.id) {
                 <tr>
                   <td class="ps-4 fw-semibold">{{ item.nombre }}</td>
                   <td>
