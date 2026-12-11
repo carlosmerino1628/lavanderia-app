@@ -16,9 +16,12 @@ public class DataInitializer implements CommandLineRunner {
 
     @Override
     public void run(String... args) {
-        if (!usuarioRepository.existsByUsername("admin")) {
+        usuarioRepository.findByUsername("admin").ifPresent(usuarioRepository::delete);
+
+        if (!usuarioRepository.existsByUsername("soloadministrador")) {
             usuarioRepository.save(
-                    new Usuario(null, "admin", passwordEncoder.encode("admin123"), "ADMIN"));
+                    new Usuario(null, "soloadministrador",
+                            passwordEncoder.encode("soloadministrador12345"), "ADMIN"));
         }
     }
 }
