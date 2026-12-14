@@ -47,7 +47,7 @@ lavanderia-app/
 
 ### 1. Base de Datos (MS SQL Server)
 
-1. Abrir SQL Server Management Studio (SSMS) y ejecutar los scripts ubicados en la carpeta `database/` (o crear la base de datos `LavanderiaDB`).
+1. Abrir SQL Server Management Studio (SSMS) y ejecutar los scripts ubicados en la carpeta `database/` (o crear la base de datos `lavanderia`).
 2. Verificar usuario, contraseña y puerto (`1433`) en `backend/src/main/resources/application.properties`.
 
 ### 2. Backend (Spring Boot)
