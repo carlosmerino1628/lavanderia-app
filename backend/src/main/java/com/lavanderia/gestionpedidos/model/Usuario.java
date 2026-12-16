@@ -1,7 +1,7 @@
 package com.lavanderia.gestionpedidos.model;
 
 import jakarta.persistence.*;
-import lombok.AllArgsConstructor;
+
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -11,7 +11,7 @@ import lombok.Setter;
 @Getter
 @Setter
 @NoArgsConstructor
-@AllArgsConstructor
+
 public class Usuario {
 
     @Id
@@ -26,4 +26,15 @@ public class Usuario {
 
     @Column(nullable = false, length = 20)
     private String rol;
+    private String nombre;
+    private String telefono;
+    private Boolean activo = true;
+    private java.time.LocalDateTime ultimaConexion;
+
+    public Usuario(Long id, String username, String password, String rol) {
+        this.id=id;
+        this.username=username;
+        this.password=password;
+        this.rol=rol;
+    }
 }

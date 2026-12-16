@@ -16,14 +16,17 @@ public class AuthService {
     private final UsuarioRepository usuarioRepository;
     private final PasswordEncoder passwordEncoder;
 
+    @org.springframework.transaction.annotation.Transactional
     public LoginResponse login(LoginRequest request) {
         Usuario usuario = usuarioRepository.findByUsername(request.username())
                 .orElseThrow(() -> new BadCredentialsException("Usuario o contraseña incorrectos"));
 
-        if (!passwordEncoder.matches(request.password(), usuario.getPassword())) {
+        if (Boolean.FALSE.equals(usuario.getActivo()) || !passwordEncoder.matches(request.password(), usuario.getPassword())) {
             throw new BadCredentialsException("Usuario o contraseña incorrectos");
         }
 
+        usuario.setUltimaConexion(java.time.LocalDateTime.now());
+        usuarioRepository.save(usuario);
         return new LoginResponse(usuario.getId(), usuario.getUsername(), usuario.getRol(), "Login exitoso");
     }
 }

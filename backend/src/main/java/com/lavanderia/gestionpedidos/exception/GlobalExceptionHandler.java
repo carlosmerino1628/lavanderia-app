@@ -1,37 +1,35 @@
 package com.lavanderia.gestionpedidos.exception;
 
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.ExceptionHandler;
-import org.springframework.web.bind.annotation.RestControllerAdvice;
-
-import java.time.LocalDateTime;
-import java.util.HashMap;
 import java.util.Map;
+import java.util.NoSuchElementException;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.http.ResponseEntity;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.web.bind.MethodArgumentNotValidException;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
-
-    // Captura los errores cuando no encuentras un cliente, servicio o pedido (RuntimeException)
-    @ExceptionHandler(RuntimeException.class)
-    public ResponseEntity<Map<String, Object>> manejarRecursoNoEncontrado(RuntimeException ex) {
-        Map<String, Object> respuesta = new HashMap<>();
-        respuesta.put("fecha", LocalDateTime.now());
-        respuesta.put("estado", HttpStatus.NOT_FOUND.value()); // 404
-        respuesta.put("mensaje", ex.getMessage());
-
-        return new ResponseEntity<>(respuesta, HttpStatus.NOT_FOUND);
+    private ResponseEntity<?> error(int status, String mensaje) {
+        return ResponseEntity.status(status).body(Map.of("estado",status,"mensaje",mensaje));
     }
+    @ExceptionHandler(NoSuchElementException.class)
+    public ResponseEntity<?> ausente(NoSuchElementException e) { return error(404,e.getMessage()); }
 
-    // Captura cualquier otro error inesperado del sistema o de base de datos
-    @ExceptionHandler(Exception.class)
-    public ResponseEntity<Map<String, Object>> manejarErrorGeneral(Exception ex) {
-        Map<String, Object> respuesta = new HashMap<>();
-        respuesta.put("fecha", LocalDateTime.now());
-        respuesta.put("estado", HttpStatus.INTERNAL_SERVER_ERROR.value()); // 500
-        respuesta.put("mensaje", "Ocurrió un error interno en el servidor");
-        respuesta.put("detalle", ex.getMessage());
+    @ExceptionHandler(IllegalArgumentException.class)
+    public ResponseEntity<?> invalido(IllegalArgumentException e) { return error(400,e.getMessage()); }
 
-        return new ResponseEntity<>(respuesta, HttpStatus.INTERNAL_SERVER_ERROR);
-    }
+    @ExceptionHandler({HttpMessageNotReadableException.class,MethodArgumentNotValidException.class,
+        org.springframework.web.method.annotation.MethodArgumentTypeMismatchException.class,
+        org.springframework.web.bind.MissingServletRequestParameterException.class})
+    public ResponseEntity<?> formato() { return error(400,"Revisa los datos enviados."); }
+
+    @ExceptionHandler(Conflicto.class)
+    public ResponseEntity<?> conflicto(Conflicto e) { return error(409,e.getMessage()); }
+
+    @ExceptionHandler({DataIntegrityViolationException.class, org.hibernate.exception.ConstraintViolationException.class})
+    public ResponseEntity<?> integridad() { return error(409,"Operación repetida o registro vinculado a otros datos."); }
+
+    @ExceptionHandler(org.springframework.security.authentication.BadCredentialsException.class)
+    public ResponseEntity<?> credenciales() { return error(401,"Usuario o contraseña incorrectos"); }
 }

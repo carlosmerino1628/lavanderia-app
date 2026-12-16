@@ -9,10 +9,11 @@ import { AuthService } from './services/auth.service';
   styleUrl: './app.css'
 })
 export class App {
+  menuAbierto = false;
   title = 'Lavandería Express';
 
   auth = inject(AuthService);
-  private router = inject(Router);
+  router = inject(Router);
 
   cerrarSesion() {
     this.auth.logout();

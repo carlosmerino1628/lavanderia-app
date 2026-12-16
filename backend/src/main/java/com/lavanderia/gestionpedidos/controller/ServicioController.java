@@ -23,6 +23,7 @@ public class ServicioController {
 
     @PostMapping
     public ResponseEntity<Servicio> registrarServicio(@RequestBody Servicio servicio) {
+        if(servicio.getId()!=null) throw new IllegalArgumentException("El servicio debe ser nuevo.");
         return ResponseEntity.ok(servicioService.guardar(servicio));
     }
 

@@ -16,4 +16,5 @@ public interface PedidoRepository extends JpaRepository<Pedido, Long> {
 
     // Ver el historial de pedidos de un cliente específico
     List<Pedido> findByClienteId(Long clienteId);
+    boolean existsByClienteId(Long clienteId);
 }

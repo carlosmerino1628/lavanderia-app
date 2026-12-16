@@ -1,3 +1,4 @@
+import { HttpClient } from '@angular/common/http';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { CurrencyPipe, DatePipe } from '@angular/common';
@@ -15,6 +16,7 @@ import { Servicio } from '../../models/servicio.model';
   styleUrl: './pedidos.css',
 })
 export class Pedidos implements OnInit {
+
   private pedidoService = inject(PedidoService);
   private clienteService = inject(ClienteService);
   private servicioService = inject(ServicioService);
@@ -26,6 +28,12 @@ export class Pedidos implements OnInit {
 
   // Campos del formulario de nuevo pedido
   clienteSeleccionadoId: number | null = null;
+  http = inject(HttpClient);
+  entrega = '';
+  importe?: number;
+  metodo = 'EFECTIVO';
+  cobros: Record<number, number> = {};
+  metodos: Record<number, string> = {};
   estadoPago: string = 'PENDIENTE';
   observaciones: string = '';
 
@@ -110,7 +118,19 @@ export class Pedidos implements OnInit {
     return this.detallesCarrito().reduce((suma, item) => suma + (item.subtotal || 0), 0);
   }
 
+  guardando = signal(false);
+  cobrando = signal(new Set<number>());
+  private operacion = crypto.randomUUID();
+  private claves = new Map<number,string>();
+
+  puedeAvanzar(p: Pedido, estado: string) {
+    const flujo = ['RECIBIDO','EN_PROCESO','LISTO','ENTREGADO'];
+    return flujo.indexOf(estado) === flujo.indexOf(p.estado || '') + 1 &&
+      (estado !== 'ENTREGADO' || p.estadoPago === 'PAGADO');
+  }
+
   guardarPedido(): void {
+    if (this.guardando()) return;
     this.mensajeError.set('');
 
     if (!this.clienteSeleccionadoId) {
@@ -123,20 +143,32 @@ export class Pedidos implements OnInit {
       return;
     }
 
+    this.guardando.set(true);
     const nuevoPedido: Pedido = {
+      operacion: this.operacion,
       cliente: { id: Number(this.clienteSeleccionadoId), nombre: '', telefono: '' },
-      estadoPago: this.estadoPago,
+      fechaEntregaEstimada: this.entrega || undefined, estadoPago: this.estadoPago, importe: this.importe, metodo: this.metodo,
       observaciones: this.observaciones,
       detalles: this.detallesCarrito(),
     };
 
     this.pedidoService.registrar(nuevoPedido).subscribe({
       next: (pedidoGuardado) => {
+        this.operacion = crypto.randomUUID();
+        this.guardando.set(false);
         this.mostrarMensaje(`¡Pedido #${pedidoGuardado.id} registrado con éxito!`);
         this.limpiarFormularioPedido();
         this.cargarPedidos();
       },
       error: (err) => {
+        this.guardando.set(false);
+        if (err.status === 409) {
+          if (err.error?.mensaje?.includes('ya fue registrado')) {
+            this.operacion = crypto.randomUUID();
+            this.limpiarFormularioPedido();
+          }
+          this.cargarPedidos();
+        }
         this.mensajeError.set(err.error?.mensaje || 'Ocurrió un error al registrar el pedido.');
       },
     });
@@ -144,7 +176,12 @@ export class Pedidos implements OnInit {
 
   cambiarEstado(id: number | undefined, nuevoEstado: string): void {
     if (!id) return;
+    this.mensajeError.set('');
     this.pedidoService.actualizarEstado(id, nuevoEstado).subscribe({
+      error: e => {
+        this.mensajeError.set(e.error?.mensaje || 'No se pudo actualizar el estado.');
+        this.cargarPedidos();
+      },
       next: () => {
         this.mostrarMensaje(`Estado del pedido #${id} actualizado a ${nuevoEstado}.`);
         this.cargarPedidos();
@@ -152,17 +189,46 @@ export class Pedidos implements OnInit {
     });
   }
 
-  marcarComoPagado(id: number | undefined): void {
-    if (!id) return;
-    this.pedidoService.actualizarEstadoPago(id, 'PAGADO').subscribe({
+  cobrar(p: Pedido) {
+    if (!p.id) return;
+    const id = p.id;
+    if(this.cobrando().has(id)) return;
+    this.cobrando.update(ids => new Set(ids).add(id));
+    const liberar = () => this.cobrando.update(ids => {
+      const copia = new Set(ids);
+      copia.delete(id);
+      return copia;
+    });
+    const operacion = this.claves.get(id) || crypto.randomUUID();
+    this.claves.set(id,operacion);
+    this.http.post('http://localhost:8080/api/pedidos/' + id + '/pagos', {
+      operacion, abonadoPrevio: p.abonado ?? 0,
+      monto: this.cobros[id] ?? Number(((p.totalPagar ?? 0) - (p.abonado ?? 0)).toFixed(2)),
+      metodo: this.metodos[id] || 'EFECTIVO'
+    }).subscribe({
       next: () => {
-        this.mostrarMensaje(`Pedido #${id} marcado como PAGADO.`);
+        liberar();
+        this.claves.delete(id);
+        delete this.cobros[id];
+        this.mensajeError.set('');
+        this.mostrarMensaje('Pago registrado');
         this.cargarPedidos();
       },
+      error: e => {
+        liberar();
+        if(e.status === 409) {
+          this.claves.delete(id);
+          this.cargarPedidos();
+        }
+        this.mensajeError.set(e.error?.mensaje || 'No se pudo confirmar el cobro. Verifica el saldo.');
+      }
     });
   }
 
   limpiarFormularioPedido(): void {
+    this.entrega = '';
+    this.importe = undefined;
+    this.metodo = 'EFECTIVO';
     this.clienteSeleccionadoId = null;
     this.estadoPago = 'PENDIENTE';
     this.observaciones = '';
@@ -172,33 +238,5 @@ export class Pedidos implements OnInit {
   private mostrarMensaje(texto: string): void {
     this.mensajeExito.set(texto);
     setTimeout(() => this.mensajeExito.set(''), 4000);
-  }
-
-  // --- MÉTODOS PARA EL RESUMEN DE CAJA DEL DÍA ---
-
-  private esDeHoy(fechaStr?: string): boolean {
-    if (!fechaStr) return false;
-    const hoyLocal = new Date().toLocaleDateString('en-CA'); // Devuelve YYYY-MM-DD en tu hora local
-    return fechaStr.startsWith(hoyLocal);
-  }
-
-  totalCobradoHoy(): number {
-    return this.listaPedidos()
-      .filter((p) => this.esDeHoy(p.fechaRecepcion) && p.estadoPago === 'PAGADO')
-      .reduce((suma, p) => suma + (p.totalPagar || 0), 0);
-  }
-
-  totalPorCobrarHoy(): number {
-    return this.listaPedidos()
-      .filter((p) => this.esDeHoy(p.fechaRecepcion) && p.estadoPago !== 'PAGADO')
-      .reduce((suma, p) => suma + (p.totalPagar || 0), 0);
-  }
-
-  cantidadPedidosHoy(): number {
-    return this.listaPedidos().filter((p) => this.esDeHoy(p.fechaRecepcion)).length;
-  }
-
-  cantidadListosParaEntrega(): number {
-    return this.listaPedidos().filter((p) => p.estado === 'LISTO').length;
   }
 }

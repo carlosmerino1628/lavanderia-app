@@ -11,6 +11,7 @@ import { Servicio } from '../../models/servicio.model';
   styleUrl: './servicios.css'
 })
 export class Servicios implements OnInit {
+  auth = inject(AuthService);
   private servicioService = inject(ServicioService);
 
   listaServicios = signal<Servicio[]>([]);
@@ -103,3 +104,5 @@ export class Servicios implements OnInit {
     setTimeout(() => this.mensajeExito.set(''), 3000);
   }
 }
+
+import { AuthService } from '../../services/auth.service';
