@@ -22,7 +22,14 @@ export class AuthService {
     );
   }
 
+  esAdmin = computed(() => this.usuario()?.rol === 'ADMIN');
+
   logout() {
+    this.http.post(this.apiUrl + '/logout', {}).subscribe();
+    this.limpiar();
+  }
+
+  limpiar(){
     sessionStorage.removeItem(this.claveSesion);
     this.usuarioActual.set(null);
   }

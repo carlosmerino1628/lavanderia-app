@@ -11,9 +11,14 @@ export interface DetallePedido {
 }
 
 export interface Pedido {
+  operacion?: string;
   id?: number;
   cliente: Cliente;
   estado?: string;      // 'RECIBIDO' | 'EN_PROCESO' | 'LISTO' | 'ENTREGADO'
+  trabajador?: string;
+  abonado?: number;
+  importe?: number;
+  metodo?: string;
   estadoPago: string;   // 'PENDIENTE' | 'PAGADO' | 'ADELANTO'
   totalPagar?: number;
   fechaRecepcion?: string;

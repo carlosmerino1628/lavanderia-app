@@ -8,6 +8,6 @@ public interface PedidoService {
     Pedido buscarPorId(Long id);
     Pedido registrarPedido(Pedido pedido);
     Pedido actualizarEstado(Long id, String nuevoEstado);
-    Pedido actualizarEstadoPago(Long id, String nuevoEstadoPago);
+
     List<Pedido> listarPorEstado(String estado);
 }

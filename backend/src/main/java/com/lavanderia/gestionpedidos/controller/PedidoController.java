@@ -41,8 +41,4 @@ public class PedidoController {
         return ResponseEntity.ok(pedidoService.actualizarEstado(id, estado));
     }
 
-    @PatchMapping("/{id}/pago")
-    public ResponseEntity<Pedido> actualizarEstadoPago(@PathVariable Long id, @RequestParam String estadoPago) {
-        return ResponseEntity.ok(pedidoService.actualizarEstadoPago(id, estadoPago));
-    }
 }

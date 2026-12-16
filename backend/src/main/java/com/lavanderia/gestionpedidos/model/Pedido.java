@@ -18,6 +18,12 @@ import java.util.List;
 @AllArgsConstructor
 public class Pedido {
 
+    private String trabajador;
+    private BigDecimal abonado = BigDecimal.ZERO;
+    @Transient private java.util.UUID operacion;
+    @Transient private BigDecimal importe;
+    @Transient private String metodo;
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;

@@ -22,6 +22,7 @@
   }
 
   <div class="row g-4">
+@if (auth.esAdmin()) {
     <!-- Columna Izquierda: Formulario -->
     <div class="col-lg-4">
       <div class="card border-0 shadow-sm rounded-3">
@@ -93,8 +94,9 @@
       </div>
     </div>
 
+}
     <!-- Columna Derecha: Tabla de Tarifas -->
-    <div class="col-lg-8">
+    <div [class]="auth.esAdmin() ? 'col-lg-8' : 'col-12'">
       <div class="card border-0 shadow-sm rounded-3">
         <div class="card-body p-4">
           <div class="table-responsive">
@@ -105,7 +107,9 @@
                   <th>Servicio / Prenda</th>
                   <th>Unidad</th>
                   <th class="text-end">Tarifa</th>
+@if (auth.esAdmin()) {
                   <th class="text-end">Acciones</th>
+}
                 </tr>
               </thead>
               <tbody>
@@ -119,6 +123,7 @@
                     <td class="text-end fw-bold text-dark">
                       {{ s.precioUnitario | currency: 'PEN' : 'S/ ' }}
                     </td>
+@if (auth.esAdmin()) {
                     <td class="text-end">
                       <button
                         class="btn btn-sm btn-outline-primary me-1"
@@ -135,11 +140,12 @@
                         <i class="bi bi-trash"></i>
                       </button>
                     </td>
+}
                   </tr>
                 } @empty {
                   <tr>
                     <td colspan="5" class="text-center py-4 text-muted">
-                      No hay servicios registrados. Registra tu primer servicio a la izquierda.
+                      No hay servicios registrados.
                     </td>
                   </tr>
                 }

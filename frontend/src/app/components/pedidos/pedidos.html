@@ -7,52 +7,7 @@
     <h2 class="fw-bold text-lavanderia mb-0">GESTIÓN DE PEDIDOS</h2>
   </div>
 
-  <!-- TARJETAS DE RESUMEN DE CAJA DEL DÍA -->
-  <div class="row g-3 mb-4">
-    <div class="col-6 col-md-3">
-      <div class="card border-0 shadow-sm rounded-3 h-100 border-start border-4 border-success">
-        <div class="card-body">
-          <small class="text-muted fw-semibold d-block">Cobrado Hoy</small>
-          <h4 class="fw-bold mb-0 mt-1" style="color: var(--verde-eco)">
-            {{ totalCobradoHoy() | currency: 'PEN' : 'S/ ' }}
-          </h4>
-        </div>
-      </div>
-    </div>
-
-    <div class="col-6 col-md-3">
-      <div class="card border-0 shadow-sm rounded-3 h-100 border-start border-4 border-warning">
-        <div class="card-body">
-          <small class="text-muted fw-semibold d-block">Por Cobrar Hoy</small>
-          <h4 class="fw-bold text-dark mb-0 mt-1">
-            {{ totalPorCobrarHoy() | currency: 'PEN' : 'S/ ' }}
-          </h4>
-        </div>
-      </div>
-    </div>
-
-    <div class="col-6 col-md-3">
-      <div class="card border-0 shadow-sm rounded-3 h-100 border-start border-4 border-primary">
-        <div class="card-body">
-          <small class="text-muted fw-semibold d-block">Pedidos de Hoy</small>
-          <h4 class="fw-bold text-lavanderia mb-0 mt-1">{{ cantidadPedidosHoy() }} tickets</h4>
-        </div>
-      </div>
-    </div>
-
-    <div class="col-6 col-md-3">
-      <div class="card border-0 shadow-sm rounded-3 h-100 border-start border-4 border-info">
-        <div class="card-body">
-          <small class="text-muted fw-semibold d-block">Listos en Estante</small>
-          <h4 class="fw-bold text-lavanderia mb-0 mt-1">
-            {{ cantidadListosParaEntrega() }} pedidos
-          </h4>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  @if (mensajeExito()) {
+@if (mensajeExito()) {
     <div class="alert alert-success shadow-sm" role="alert">
       <i class="bi bi-check-circle-fill me-2"></i> {{ mensajeExito() }}
     </div>
@@ -84,6 +39,7 @@
             </select>
           </div>
 
+          <label class="mb-3">Entrega estimada (opcional)<input type="datetime-local" class="form-control" [(ngModel)]="entrega"></label>
           <div class="row g-2 mb-3">
             <div class="col-md-6">
               <label class="form-label fw-semibold">Estado de Pago</label>
@@ -92,6 +48,12 @@
                 <option value="ADELANTO">Dejó Adelanto</option>
                 <option value="PAGADO">Pagado Completo</option>
               </select>
+              @if (estadoPago === 'ADELANTO') {
+                <label>Adelanto S/ <input class="form-control" type="number" min="0.01" step="0.01" [(ngModel)]="importe"></label>
+              }
+              @if (estadoPago !== 'PENDIENTE') {
+                <label>Método<select class="form-select" [(ngModel)]="metodo"><option>EFECTIVO</option><option>YAPE</option><option>PLIN</option><option>TARJETA</option></select></label>
+              }
             </div>
             <div class="col-md-6">
               <label class="form-label fw-semibold">Observaciones</label>
@@ -202,7 +164,7 @@
           }
 
           <div class="d-grid">
-            <button type="button" class="btn btn-lavanderia py-2" (click)="guardarPedido()">
+            <button type="button" class="btn btn-lavanderia py-2" [disabled]="guardando()" (click)="guardarPedido()">
               <i class="bi bi-check2-circle me-1"></i> Confirmar y Registrar Pedido
             </button>
           </div>
@@ -286,19 +248,26 @@
                       [ngModel]="p.estado"
                       (ngModelChange)="cambiarEstado(p.id, $event)"
                     >
-                      <option value="RECIBIDO">RECIBIDO</option>
-                      <option value="EN_PROCESO">EN PROCESO</option>
-                      <option value="LISTO">LISTO</option>
-                      <option value="ENTREGADO">ENTREGADO</option>
+                      <option value="RECIBIDO" [disabled]="!puedeAvanzar(p,'RECIBIDO')">RECIBIDO</option>
+                      <option value="EN_PROCESO" [disabled]="!puedeAvanzar(p,'EN_PROCESO')">EN PROCESO</option>
+                      <option value="LISTO" [disabled]="!puedeAvanzar(p,'LISTO')">LISTO</option>
+                      <option value="ENTREGADO" [disabled]="!puedeAvanzar(p,'ENTREGADO')">ENTREGADO</option>
                     </select>
                   </div>
 
                   <div class="d-flex align-items-center gap-2">
-                    @if (p.estadoPago !== 'PAGADO') {
-                      <button class="btn btn-sm btn-success" (click)="marcarComoPagado(p.id)">
-                        <i class="bi bi-cash-coin me-1"></i> Cobrar / Marcar Pagado
-                      </button>
+                    <div>
+                    @if(p.fechaEntregaEstimada){<div>Entrega estimada {{p.fechaEntregaEstimada | date:'dd/MM HH:mm'}}</div>}
+                    @if(p.estado==='LISTO' && p.estadoPago!=='PAGADO'){<p class="text-danger">Cobra el saldo antes de entregar.</p>}
+                    <small>Atendió {{p.trabajador}} · Abonado {{p.abonado | currency:'PEN':'S/ '}} · Saldo {{((p.totalPagar || 0)-(p.abonado || 0)) | currency:'PEN':'S/ '}}</small>
+                    @if (p.estadoPago !== 'PAGADO' && p.id) {
+                      <div class="d-flex flex-wrap gap-2 mt-2">
+                        <input aria-label="Importe a cobrar" type="number" min="0.01" step="0.01" class="form-control w-auto" placeholder="Saldo completo" [(ngModel)]="cobros[p.id]">
+                        <select aria-label="Método de pago" class="form-select w-auto" [ngModel]="metodos[p.id] || 'EFECTIVO'" (ngModelChange)="metodos[p.id!]=$event"><option>EFECTIVO</option><option>YAPE</option><option>PLIN</option><option>TARJETA</option></select>
+                        <button class="btn btn-success" [disabled]="cobrando().has(p.id)" (click)="cobrar(p)">Cobrar</button>
+                      </div>
                     }
+                    </div>
                     <small class="text-muted">{{
                       p.fechaRecepcion | date: 'dd/MM/yyyy HH:mm'
                     }}</small>

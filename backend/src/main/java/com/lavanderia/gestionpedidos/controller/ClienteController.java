@@ -33,6 +33,7 @@ public class ClienteController {
 
     @PostMapping
     public ResponseEntity<Cliente> registrarCliente(@RequestBody Cliente cliente) {
+        if(cliente.getId()!=null) throw new IllegalArgumentException("El cliente debe ser nuevo.");
         return ResponseEntity.ok(clienteService.guardar(cliente));
     }
 

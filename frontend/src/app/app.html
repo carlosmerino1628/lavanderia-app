@@ -14,7 +14,7 @@
   </div>
 
   <!-- Menú de navegación principal -->
-  <nav class="navbar navbar-expand-lg navbar-light bg-white shadow-sm sticky-top">
+  <nav class="navbar navbar-expand-xl navbar-light bg-white shadow-sm sticky-top">
     <div class="container">
       <a class="navbar-brand fw-bold d-flex align-items-center text-lavanderia" routerLink="/">
         <i class="bi bi-droplet-fill fs-3 me-2 text-primary"></i>
@@ -27,13 +27,13 @@
       <button
         class="navbar-toggler"
         type="button"
-        data-bs-toggle="collapse"
+        (click)="menuAbierto = !menuAbierto"
         data-bs-target="#menuPrincipal"
       >
         <span class="navbar-toggler-icon"></span>
       </button>
 
-      <div class="collapse navbar-collapse" id="menuPrincipal">
+      <div class="collapse navbar-collapse" id="menuPrincipal" [class.show]="menuAbierto">
         <ul class="navbar-nav mx-auto mb-2 mb-lg-0 fw-semibold">
           <li class="nav-item">
             <a
@@ -41,11 +41,11 @@
               routerLink="/"
               routerLinkActive="active text-lavanderia"
               [routerLinkActiveOptions]="{ exact: true }"
-              >Inicio</a
+              >{{auth.esAdmin() ? "Panel" : "Inicio"}}</a
             >
           </li>
           <li class="nav-item">
-            <a class="nav-link px-3" routerLink="/pedidos" routerLinkActive="active text-lavanderia"
+            <a class="nav-link px-2" routerLink="/pedidos" routerLinkActive="active text-lavanderia"
               >Pedidos</a
             >
           </li>
@@ -59,14 +59,14 @@
               >Clientes</a
             >
           </li>
-        </ul>
+        @if (auth.esAdmin()) { <li class="nav-item"><a class="nav-link" routerLink="/caja">Caja</a></li><li class="nav-item"><a class="nav-link" routerLink="/usuarios">Usuarios</a></li> }</ul>
 
         <div class="d-flex align-items-center gap-2">
           <a routerLink="/pedidos" class="btn btn-lavanderia px-4 py-2 rounded-pill">
             <i class="bi bi-plus-circle me-1"></i> Registrar Pedido
           </a>
           <span class="small text-muted d-none d-xl-inline">
-            <i class="bi bi-person-circle me-1"></i>{{ auth.usuario()?.username }}
+            <i class="bi bi-person-circle me-1"></i>{{ auth.usuario()?.username }} · {{ auth.usuario()?.rol }}
           </span>
           <button type="button" class="btn btn-outline-danger px-3 py-2 rounded-pill" (click)="cerrarSesion()">
             <i class="bi bi-box-arrow-right me-1"></i> Cerrar sesión
@@ -78,7 +78,10 @@
 }
 
 <main>
-  <router-outlet></router-outlet>
+  @if (router.url.includes('acceso=denegado')) {
+      <div class="container alert alert-warning" role="alert">Tu perfil no tiene permiso para acceder a esa sección.</div>
+    }
+    <router-outlet></router-outlet>
 </main>
 
 @if (auth.estaLogueado()) {

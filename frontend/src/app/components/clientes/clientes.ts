@@ -10,6 +10,7 @@ import { Cliente } from '../../models/cliente.model';
   styleUrl: './clientes.css'
 })
 export class Clientes implements OnInit {
+  auth = inject(AuthService);
   private clienteService = inject(ClienteService);
 
   listaClientes = signal<Cliente[]>([]);
@@ -54,6 +55,7 @@ export class Clientes implements OnInit {
 
     if (this.editando && this.clienteForm.id) {
       this.clienteService.actualizar(this.clienteForm.id, this.clienteForm).subscribe({
+        error: e => this.mensajeError.set(e.error?.mensaje || "No se pudo actualizar el cliente."),
         next: () => {
           this.mostrarMensaje('Cliente actualizado correctamente.');
           this.limpiarFormulario();
@@ -85,6 +87,7 @@ export class Clientes implements OnInit {
     if (!id) return;
     if (confirm('¿Seguro que deseas eliminar este cliente?')) {
       this.clienteService.eliminar(id).subscribe({
+        error: e => this.mensajeError.set(e.error?.mensaje || 'No se pudo eliminar el cliente.'),
         next: () => {
           this.mostrarMensaje('Cliente eliminado.');
           this.cargarClientes();
@@ -103,3 +106,5 @@ export class Clientes implements OnInit {
     setTimeout(() => this.mensajeExito.set(''), 3000);
   }
 }
+
+import { AuthService } from '../../services/auth.service';

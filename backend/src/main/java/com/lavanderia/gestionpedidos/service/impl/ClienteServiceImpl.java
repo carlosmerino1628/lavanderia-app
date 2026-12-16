@@ -11,6 +11,9 @@ import java.util.List;
 public class ClienteServiceImpl implements ClienteService {
 
     @Autowired
+    private com.lavanderia.gestionpedidos.repository.PedidoRepository pedidos;
+
+    @Autowired
     private ClienteRepository clienteRepository;
 
     @Override
@@ -21,16 +24,21 @@ public class ClienteServiceImpl implements ClienteService {
     @Override
     public Cliente buscarPorId(Long id) {
         return clienteRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Cliente no encontrado con ID: " + id));
+                .orElseThrow(() -> new java.util.NoSuchElementException("Cliente no encontrado con ID: " + id));
     }
 
     @Override
     public Cliente guardar(Cliente cliente) {
+        if(cliente.getNombre()==null || cliente.getNombre().isBlank() || cliente.getNombre().length()>100
+                || cliente.getTelefono()==null || cliente.getTelefono().isBlank() || cliente.getTelefono().length()>15
+                || (cliente.getDireccion()!=null && cliente.getDireccion().length()>200))
+            throw new IllegalArgumentException("Revisa el nombre, teléfono y dirección del cliente.");
+        cliente.setTelefono(cliente.getTelefono().trim());
         Cliente existente = clienteRepository.findByTelefono(cliente.getTelefono());
         
         // Si ya existe un cliente con ese teléfono y no es el mismo ID que estamos editando
         if (existente != null && !existente.getId().equals(cliente.getId())) {
-            throw new RuntimeException("Ya existe un cliente registrado con el teléfono " + cliente.getTelefono() + " (" + existente.getNombre() + ")");
+            throw new com.lavanderia.gestionpedidos.exception.Conflicto("Ya existe un cliente registrado con el teléfono " + cliente.getTelefono() + " (" + existente.getNombre() + ")");
         }
         
         return clienteRepository.save(cliente);
@@ -39,6 +47,9 @@ public class ClienteServiceImpl implements ClienteService {
 
     @Override
     public void eliminar(Long id) {
+        buscarPorId(id);
+        if (pedidos.existsByClienteId(id))
+            throw new com.lavanderia.gestionpedidos.exception.Conflicto("No se puede eliminar al cliente porque tiene pedidos asociados.");
         clienteRepository.deleteById(id);
     }
 
