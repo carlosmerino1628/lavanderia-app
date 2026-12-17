@@ -16,7 +16,13 @@ BEGIN TRY
        OR EXISTS (SELECT 1 FROM servicios WHERE nombre LIKE 'DemoPag %')
        OR EXISTS (SELECT 1 FROM pedidos WHERE trabajador = 'DemoPag' OR observaciones LIKE 'DemoPag %')
     BEGIN
-        PRINT 'Ya existen registros DemoPag o telefonos reservados. No se modificaron datos.';
+        -- Corrige solo los nombres de clientes de la carga anterior.
+        UPDATE c SET nombre = SUBSTRING(c.nombre, 15, 100)
+        FROM clientes c
+        WHERE c.nombre LIKE 'DemoPag [0-9][0-9][0-9] - _%'
+          AND c.telefono = CONCAT('900990', SUBSTRING(c.nombre, 9, 3))
+          AND c.direccion = CONCAT('Calle de prueba ', TRY_CONVERT(int, SUBSTRING(c.nombre, 9, 3)));
+        PRINT CONCAT('Nombres corregidos: ', @@ROWCOUNT, '. No se insertaron registros.');
         COMMIT;
         RETURN;
     END;
@@ -28,8 +34,7 @@ BEGIN TRY
     SELECT RIGHT('000'+CAST(n AS varchar(3)),3), n, 1+n%3, 4+n%12 FROM serie;
 
     INSERT INTO clientes (nombre, telefono, direccion)
-    SELECT CONCAT('DemoPag ',etiqueta,' - ',
-                  CHOOSE(1+n%7,'Ana','Pedro','Lucia','Elena','Jose','Rosa','Diego'),' ',
+    SELECT CONCAT(CHOOSE(1+n%7,'Ana','Pedro','Lucia','Elena','Jose','Rosa','Diego'),' ',
                   CHOOSE(1+n%8,'Rios','Rojas','Garcia','Perez','Ramos','Torres','Ruiz','Flores')),
            CONCAT('900990',etiqueta), CONCAT('Calle de prueba ',n)
     FROM @lote;
