@@ -1,3 +1,4 @@
+import { Pagina, Paginador } from './paginador';
 import {Component, inject, signal} from '@angular/core';
 import {FormsModule} from '@angular/forms';
 import {HttpClient} from '@angular/common/http';
@@ -5,7 +6,7 @@ import {HttpClient} from '@angular/common/http';
 interface Cuenta {username:string; rol:string; activo:boolean; nombre:string; telefono:string; ultimaConexion?:string}
 @Component({
   selector: 'app-usuarios',
-  imports: [FormsModule],
+  imports: [Paginador, FormsModule],
   template: `
     <section class="container py-5">
       <h2>Usuarios</h2>
@@ -30,10 +31,13 @@ interface Cuenta {username:string; rol:string; activo:boolean; nombre:string; te
       </form>
       <p role="status">{{mensaje()}}</p>
       <table class="table"><thead><tr><th>Usuario</th><th>Rol</th><th>Nombre</th><th>Estado</th><th>Última conexión</th><th></th></tr></thead>
-      <tbody>@for (u of lista(); track u.username) {<tr><td>{{u.username}}</td><td>{{u.rol}}</td><td>{{u.nombre}}</td><td>{{u.activo ? 'Activo' : 'Inactivo'}}</td><td>{{u.ultimaConexion?.slice(0,16)?.replace('T',' ') || 'Sin acceso'}}</td><td><button class="btn btn-outline-primary" (click)="editar(u)">Editar</button></td></tr>}</tbody></table>
+      <tbody>@for (u of registros.filas(); track u.username) {<tr><td>{{u.username}}</td><td>{{u.rol}}</td><td>{{u.nombre}}</td><td>{{u.activo ? 'Activo' : 'Inactivo'}}</td><td>{{u.ultimaConexion?.slice(0,16)?.replace('T',' ') || 'Sin acceso'}}</td><td><button class="btn btn-outline-primary" (click)="editar(u)">Editar</button></td></tr>}</tbody></table>
+    <app-paginador [pagina]="registros" nombre="usuarios"></app-paginador>
     </section>`
 })
 export class Usuarios {
+  readonly registros = new Pagina(() => this.lista());
+
   private http = inject(HttpClient);
   private url = 'http://localhost:8080/api/usuarios';
   lista = signal<Cuenta[]>([]);

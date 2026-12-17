@@ -7,7 +7,7 @@
     <h2 class="fw-bold text-lavanderia mb-0">GESTIÓN DE PEDIDOS</h2>
   </div>
 
-@if (mensajeExito()) {
+  @if (mensajeExito()) {
     <div class="alert alert-success shadow-sm" role="alert">
       <i class="bi bi-check-circle-fill me-2"></i> {{ mensajeExito() }}
     </div>
@@ -19,8 +19,16 @@
     </div>
   }
 
-  <div class="row g-4">
-    <div class="col-lg-5">
+  <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+    <button class="btn btn-lavanderia" (click)="nuevo = !nuevo">
+      {{ nuevo ? 'Ocultar formulario' : '+ Nuevo pedido' }}
+    </button>
+    @if (!cajaAbierta()) {
+      <span class="text-muted">Abre la caja de hoy para registrar cobros.</span>
+    }
+  </div>
+  @if (nuevo) {
+    <div class="mb-4">
       <div class="card border-0 shadow-sm rounded-3">
         <div class="card-header bg-lavanderia text-white py-3">
           <h5 class="mb-0 fw-bold">
@@ -39,20 +47,40 @@
             </select>
           </div>
 
-          <label class="mb-3">Entrega estimada (opcional)<input type="datetime-local" class="form-control" [(ngModel)]="entrega"></label>
+          <label class="mb-3"
+            >Entrega estimada (opcional)<input
+              type="datetime-local"
+              class="form-control"
+              [(ngModel)]="entrega"
+          /></label>
           <div class="row g-2 mb-3">
             <div class="col-md-6">
               <label class="form-label fw-semibold">Estado de Pago</label>
               <select class="form-select" [(ngModel)]="estadoPago">
                 <option value="PENDIENTE">Pendiente de Pago</option>
-                <option value="ADELANTO">Dejó Adelanto</option>
-                <option value="PAGADO">Pagado Completo</option>
+                <option value="ADELANTO" [disabled]="!cajaAbierta()">Dejó Adelanto</option>
+                <option value="PAGADO" [disabled]="!cajaAbierta()">Pagado Completo</option>
               </select>
               @if (estadoPago === 'ADELANTO') {
-                <label>Adelanto S/ <input class="form-control" type="number" min="0.01" step="0.01" [(ngModel)]="importe"></label>
+                <label
+                  >Adelanto S/
+                  <input
+                    class="form-control"
+                    type="number"
+                    min="0.01"
+                    step="0.01"
+                    [(ngModel)]="importe"
+                /></label>
               }
               @if (estadoPago !== 'PENDIENTE') {
-                <label>Método<select class="form-select" [(ngModel)]="metodo"><option>EFECTIVO</option><option>YAPE</option><option>PLIN</option><option>TARJETA</option></select></label>
+                <label
+                  >Método<select class="form-select" [(ngModel)]="metodo">
+                    <option>EFECTIVO</option>
+                    <option>YAPE</option>
+                    <option>PLIN</option>
+                    <option>TARJETA</option>
+                  </select></label
+                >
               }
             </div>
             <div class="col-md-6">
@@ -127,7 +155,7 @@
                   </tr>
                 </thead>
                 <tbody>
-                  @for (item of detallesCarrito(); track $index) {
+                  @for (item of carrito.filas(); track $index) {
                     <tr>
                       <td>
                         <div class="fw-semibold">{{ item.servicio.nombre }}</div>
@@ -143,7 +171,7 @@
                         <button
                           type="button"
                           class="btn btn-link text-danger p-0"
-                          (click)="quitarDelCarrito($index)"
+                          (click)="quitarDelCarrito(carrito.inicio() + $index)"
                         >
                           <i class="bi bi-x-circle-fill"></i>
                         </button>
@@ -160,129 +188,337 @@
                   </tr>
                 </tfoot>
               </table>
+                <app-paginador [pagina]="carrito" nombre="prendas del pedido"></app-paginador>
             </div>
           }
 
           <div class="d-grid">
-            <button type="button" class="btn btn-lavanderia py-2" [disabled]="guardando()" (click)="guardarPedido()">
+            <button
+              type="button"
+              class="btn btn-lavanderia py-2"
+              [disabled]="guardando()"
+              (click)="guardarPedido()"
+            >
               <i class="bi bi-check2-circle me-1"></i> Confirmar y Registrar Pedido
             </button>
           </div>
         </div>
       </div>
     </div>
-    <div class="col-lg-7">
-      <div class="card border-0 shadow-sm rounded-3">
-        <div class="card-body p-4">
-          <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
-            <h5 class="fw-bold text-lavanderia mb-0">Pedidos Registrados</h5>
-            <div class="d-flex align-items-center gap-2">
-              <label class="small text-muted fw-semibold">Filtrar:</label>
-              <select
-                class="form-select form-select-sm w-auto"
-                [(ngModel)]="filtroEstado"
-                (change)="cargarPedidos()"
-              >
-                <option value="TODOS">Todos los estados</option>
-                <option value="RECIBIDO">Recibido</option>
-                <option value="EN_PROCESO">En Proceso</option>
-                <option value="LISTO">Listo para Entrega</option>
-                <option value="ENTREGADO">Entregado</option>
-              </select>
-            </div>
-          </div>
-
-          @for (p of listaPedidos(); track p.id) {
-            <div class="card mb-3 border shadow-none rounded-3">
-              <div class="card-body">
-                <div class="d-flex justify-content-between align-items-start mb-2">
-                  <div>
-                    <span class="badge bg-lavanderia me-2">Ticket #{{ p.id }}</span>
-                    <strong class="text-lavanderia fs-6">{{ p.cliente.nombre }}</strong>
-                    <span class="text-muted small ms-2">
-                      <i class="bi bi-telephone"></i> {{ p.cliente.telefono }}
-                    </span>
-                  </div>
-                  <div class="text-end">
-                    <div class="fw-bold fs-5 text-lavanderia">
-                      {{ p.totalPagar | currency: 'PEN' : 'S/ ' }}
-                    </div>
-                    <span
-                      class="badge"
-                      [class.bg-success]="p.estadoPago === 'PAGADO'"
-                      [class.bg-warning]="p.estadoPago !== 'PAGADO'"
-                      [class.text-dark]="p.estadoPago !== 'PAGADO'"
-                    >
-                      {{ p.estadoPago }}
-                    </span>
-                  </div>
-                </div>
-
-                <ul class="list-unstyled small bg-light p-2 rounded mb-3">
-                  @for (det of p.detalles; track det.id) {
-                    <li class="d-flex justify-content-between border-bottom py-1">
-                      <span>
-                        <strong>{{ det.cantidad }}</strong> x {{ det.servicio.nombre }}
-                        @if (det.descripcionPrenda) {
-                          <span class="text-muted">({{ det.descripcionPrenda }})</span>
-                        }
-                      </span>
-                      <span class="fw-semibold">{{ det.subtotal | currency: 'PEN' : 'S/ ' }}</span>
-                    </li>
-                  }
-                </ul>
-
-                @if (p.observaciones) {
-                  <p class="small text-muted mb-3">
-                    <i class="bi bi-chat-left-text me-1"></i> <em>{{ p.observaciones }}</em>
-                  </p>
-                }
-
-                <div
-                  class="d-flex flex-wrap justify-content-between align-items-center gap-2 pt-2 border-top"
-                >
-                  <div class="d-flex align-items-center gap-2">
-                    <span class="small fw-semibold text-muted">Estado:</span>
-                    <select
-                      class="form-select form-select-sm w-auto fw-semibold"
-                      [ngModel]="p.estado"
-                      (ngModelChange)="cambiarEstado(p.id, $event)"
-                    >
-                      <option value="RECIBIDO" [disabled]="!puedeAvanzar(p,'RECIBIDO')">RECIBIDO</option>
-                      <option value="EN_PROCESO" [disabled]="!puedeAvanzar(p,'EN_PROCESO')">EN PROCESO</option>
-                      <option value="LISTO" [disabled]="!puedeAvanzar(p,'LISTO')">LISTO</option>
-                      <option value="ENTREGADO" [disabled]="!puedeAvanzar(p,'ENTREGADO')">ENTREGADO</option>
-                    </select>
-                  </div>
-
-                  <div class="d-flex align-items-center gap-2">
-                    <div>
-                    @if(p.fechaEntregaEstimada){<div>Entrega estimada {{p.fechaEntregaEstimada | date:'dd/MM HH:mm'}}</div>}
-                    @if(p.estado==='LISTO' && p.estadoPago!=='PAGADO'){<p class="text-danger">Cobra el saldo antes de entregar.</p>}
-                    <small>Atendió {{p.trabajador}} · Abonado {{p.abonado | currency:'PEN':'S/ '}} · Saldo {{((p.totalPagar || 0)-(p.abonado || 0)) | currency:'PEN':'S/ '}}</small>
-                    @if (p.estadoPago !== 'PAGADO' && p.id) {
-                      <div class="d-flex flex-wrap gap-2 mt-2">
-                        <input aria-label="Importe a cobrar" type="number" min="0.01" step="0.01" class="form-control w-auto" placeholder="Saldo completo" [(ngModel)]="cobros[p.id]">
-                        <select aria-label="Método de pago" class="form-select w-auto" [ngModel]="metodos[p.id] || 'EFECTIVO'" (ngModelChange)="metodos[p.id!]=$event"><option>EFECTIVO</option><option>YAPE</option><option>PLIN</option><option>TARJETA</option></select>
-                        <button class="btn btn-success" [disabled]="cobrando().has(p.id)" (click)="cobrar(p)">Cobrar</button>
-                      </div>
-                    }
-                    </div>
-                    <small class="text-muted">{{
-                      p.fechaRecepcion | date: 'dd/MM/yyyy HH:mm'
-                    }}</small>
-                  </div>
-                </div>
-              </div>
-            </div>
-          } @empty {
-            <div class="text-center py-5 text-muted">
-              <i class="bi bi-inbox display-4 d-block mb-2"></i>
-              No hay pedidos registrados con este filtro.
-            </div>
-          }
-        </div>
-      </div>
+  }
+  <section class="card border-0 shadow-sm p-3">
+    <h5 class="fw-bold text-lavanderia">
+      {{
+        pendientes
+          ? 'Pendientes de entrega'
+          : fecha === hoy
+            ? 'Movimientos de hoy'
+            : 'Pedidos por fecha'
+      }}
+    </h5>
+    <div class="d-flex align-items-center flex-wrap gap-2 my-3">
+      <input
+        class="form-control flex-fill w-auto"
+        type="search"
+        aria-label="Buscar pedido"
+        placeholder="Cliente, teléfono o #ticket"
+        maxlength="100"
+        [(ngModel)]="texto"
+        (ngModelChange)="cargarPedidos(0)"
+      />
+      <button class="btn btn-outline-primary" (click)="verHoy()">Hoy</button>
+      <button
+        class="btn btn-outline-primary"
+        [class.active]="pendientes"
+        (click)="pendientes = !pendientes; filtroEstado = 'TODOS'; cargarPedidos(0)"
+      >
+        Pendientes de todas las fechas
+      </button>
+      @if (!pendientes) {
+        <input
+          aria-label="Fecha de recepción"
+          type="date"
+          class="form-control w-auto"
+          [(ngModel)]="fecha"
+          (change)="cargarPedidos(0)"
+        />
+        <button class="btn btn-outline-secondary" (click)="fecha = ''; cargarPedidos(0)">
+          Todas las fechas
+        </button>
+      }
+      <select
+        aria-label="Estado"
+        class="form-select w-auto"
+        [(ngModel)]="filtroEstado"
+        (change)="cargarPedidos(0)"
+      >
+        <option value="TODOS">Todos los estados</option>
+        <option value="RECIBIDO">Recibido</option>
+        <option value="EN_PROCESO">En proceso</option>
+        <option value="LISTO">Listo</option>
+        @if (!pendientes) {
+          <option value="ENTREGADO">Entregado</option>
+          <option value="CANCELADO">Cancelado</option>
+        }
+      </select>
     </div>
-  </div>
+    <div class="table-responsive">
+      <table class="table table-hover align-middle">
+        <thead class="table-light">
+          <tr>
+            <th>Ticket</th>
+            <th>Cliente</th>
+            <th>Recepción</th>
+            <th>Estado</th>
+            <th>Total</th>
+            <th>Saldo</th>
+            <th>Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (p of listaPedidos(); track p.id) {
+            <tr>
+              <td>#{{ p.id }}</td>
+              <td>{{ p.cliente.nombre }}</td>
+              <td>
+                {{ p.fechaRecepcion | date: (fecha && !pendientes ? 'HH:mm' : 'dd/MM/yy HH:mm') }}
+              </td>
+              <td>
+                <span
+                  class="badge"
+                  [class]="
+                    p.estado === 'LISTO'
+                      ? 'text-bg-success'
+                      : p.estado === 'RECIBIDO'
+                        ? 'text-bg-warning'
+                        : p.estado === 'EN_PROCESO'
+                          ? 'text-bg-primary'
+                          : 'text-bg-secondary'
+                  "
+                  >{{ p.estado?.replace('_', ' ') }}</span
+                >
+              </td>
+              <td>{{ p.totalPagar | currency: 'PEN' : 'S/ ' }}</td>
+              <td>
+                {{
+                  (p.estado === 'CANCELADO' ? 0 : (p.totalPagar || 0) - (p.abonado || 0))
+                    | currency: 'PEN' : 'S/ '
+                }}
+              </td>
+              <td>
+                <button
+                  class="btn btn-outline-secondary btn-sm"
+                  [attr.aria-expanded]="abierto === p.id"
+                  (click)="abierto = abierto === p.id ? undefined : p.id"
+                >
+                  {{ abierto === p.id ? 'Ocultar' : 'Detalle ⋮' }}
+                </button>
+              </td>
+            </tr>
+            @if (abierto === p.id) {
+              <tr>
+                <td colspan="7">
+                  <div class="ticket">
+                    <div class="card mb-3 border shadow-none rounded-3">
+                      <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-start mb-2">
+                          <div>
+                            <span class="badge bg-lavanderia me-2">Ticket #{{ p.id }}</span>
+                            <strong class="text-lavanderia fs-6">{{ p.cliente.nombre }}</strong>
+                            <span class="text-muted small ms-2">
+                              <i class="bi bi-telephone"></i> {{ p.cliente.telefono }}
+                            </span>
+                          </div>
+                          <div class="text-end">
+                            <div class="fw-bold fs-5 text-lavanderia">
+                              {{ p.totalPagar | currency: 'PEN' : 'S/ ' }}
+                            </div>
+                            <span
+                              class="badge"
+                              [class.bg-success]="p.estadoPago === 'PAGADO'"
+                              [class.bg-warning]="p.estadoPago !== 'PAGADO'"
+                              [class.text-dark]="p.estadoPago !== 'PAGADO'"
+                            >
+                              {{ p.estadoPago }}
+                            </span>
+                          </div>
+                        </div>
+
+                        <ul class="list-unstyled small bg-light p-2 rounded mb-3">
+                          @for (det of p.detalles; track det.id) {
+                            <li class="d-flex justify-content-between border-bottom py-1">
+                              <span>
+                                <strong>{{ det.cantidad }}</strong> x {{ det.servicio.nombre }}
+                                @if (det.descripcionPrenda) {
+                                  <span class="text-muted">({{ det.descripcionPrenda }})</span>
+                                }
+                              </span>
+                              <span class="fw-semibold">{{
+                                det.subtotal | currency: 'PEN' : 'S/ '
+                              }}</span>
+                            </li>
+                          }
+                        </ul>
+
+                        @if (p.observaciones) {
+                          <p class="small text-muted mb-3">
+                            <i class="bi bi-chat-left-text me-1"></i> <em>{{ p.observaciones }}</em>
+                          </p>
+                        }
+
+                        <div
+                          class="d-flex flex-wrap justify-content-between align-items-center gap-2 pt-2 border-top"
+                        >
+                          <div class="d-flex align-items-center gap-2">
+                            <span class="small fw-semibold text-muted">Estado:</span
+                            ><span class="d-none d-print-inline">{{ p.estado }}</span>
+                            <select
+                              [disabled]="p.estado === 'CANCELADO'"
+                              class="form-select form-select-sm w-auto fw-semibold"
+                              [ngModel]="p.estado"
+                              (ngModelChange)="cambiarEstado(p.id, $event)"
+                            >
+                              @if (p.estado === 'CANCELADO') {
+                                <option value="CANCELADO">Cancelado</option>
+                              }
+                              <option value="RECIBIDO" [disabled]="!puedeAvanzar(p, 'RECIBIDO')">
+                                RECIBIDO
+                              </option>
+                              <option
+                                value="EN_PROCESO"
+                                [disabled]="!puedeAvanzar(p, 'EN_PROCESO')"
+                              >
+                                EN PROCESO
+                              </option>
+                              <option value="LISTO" [disabled]="!puedeAvanzar(p, 'LISTO')">
+                                LISTO
+                              </option>
+                              <option value="ENTREGADO" [disabled]="!puedeAvanzar(p, 'ENTREGADO')">
+                                ENTREGADO
+                              </option>
+                            </select>
+                          </div>
+
+                          <div class="d-flex align-items-center gap-2">
+                            <div>
+                              @if (p.fechaEntregaEstimada) {
+                                <div>
+                                  Entrega estimada
+                                  {{ p.fechaEntregaEstimada | date: 'dd/MM HH:mm' }}
+                                </div>
+                              }
+                              @if (p.estado === 'LISTO' && p.estadoPago !== 'PAGADO') {
+                                <p class="text-danger">Cobra el saldo antes de entregar.</p>
+                              }
+                              <small
+                                >Atendió {{ p.trabajador }} · Abonado
+                                {{ p.abonado | currency: 'PEN' : 'S/ ' }} · Saldo
+                                {{
+                                  (p.estado === 'CANCELADO'
+                                    ? 0
+                                    : (p.totalPagar || 0) - (p.abonado || 0)
+                                  ) | currency: 'PEN' : 'S/ '
+                                }}</small
+                              >
+                              @if (
+                                p.estadoPago !== 'PAGADO' &&
+                                p.estado !== 'CANCELADO' &&
+                                cajaAbierta() &&
+                                p.id
+                              ) {
+                                <div class="d-flex flex-wrap gap-2 mt-2">
+                                  <input
+                                    aria-label="Importe a cobrar"
+                                    type="number"
+                                    min="0.01"
+                                    step="0.01"
+                                    class="form-control w-auto"
+                                    placeholder="Saldo completo"
+                                    [(ngModel)]="cobros[p.id]"
+                                  />
+                                  <select
+                                    aria-label="Método de pago"
+                                    class="form-select w-auto"
+                                    [ngModel]="metodos[p.id] || 'EFECTIVO'"
+                                    (ngModelChange)="metodos[p.id!] = $event"
+                                  >
+                                    <option>EFECTIVO</option>
+                                    <option>YAPE</option>
+                                    <option>PLIN</option>
+                                    <option>TARJETA</option>
+                                  </select>
+                                  <button
+                                    class="btn btn-success"
+                                    [disabled]="cobrando().has(p.id)"
+                                    (click)="cobrar(p)"
+                                  >
+                                    Cobrar
+                                  </button>
+                                </div>
+                              }
+                            </div>
+                            <small class="text-muted">{{
+                              p.fechaRecepcion | date: 'dd/MM/yyyy HH:mm'
+                            }}</small>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                  <button class="btn btn-outline-primary btn-sm" (click)="imprimir()">
+                    Imprimir ticket
+                  </button>
+                  @if (
+                    auth.esAdmin() &&
+                    p.id &&
+                    !p.abonado &&
+                    p.estado !== 'CANCELADO' &&
+                    p.estado !== 'ENTREGADO'
+                  ) {
+                    <button class="btn btn-outline-danger btn-sm ms-2" (click)="cancelar(p.id)">
+                      Cancelar pedido
+                    </button>
+                  }
+                </td>
+              </tr>
+            }
+          } @empty {
+            <tr>
+              <td colspan="7" class="text-center py-4">Sin pedidos para estos filtros.</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <div class="d-flex flex-wrap align-items-center justify-content-end gap-2">
+      <span class="me-auto"
+        >{{ total() ? pagina * cantidad + 1 : 0 }}–{{ fin }} de {{ total() }} pedidos</span
+      >
+      <select
+        aria-label="Filas por página"
+        class="form-select w-auto"
+        [(ngModel)]="cantidad"
+        (change)="cargarPedidos(0)"
+      >
+        @for (n of [5, 10, 20, 50]; track n) {
+          <option [ngValue]="n">{{ n }} por página</option>
+        }
+      </select>
+      <button
+        class="btn btn-outline-secondary"
+        [disabled]="!pagina"
+        (click)="cargarPedidos(pagina - 1)"
+      >
+        Anterior
+      </button>
+      {{ pagina + 1 }} / {{ paginas }}
+      <button
+        class="btn btn-outline-secondary"
+        [disabled]="pagina + 1 >= paginas"
+        (click)="cargarPedidos(pagina + 1)"
+      >
+        Siguiente
+      </button>
+    </div>
+  </section>
 </div>

@@ -1,3 +1,4 @@
+import { Pagina, Paginador } from '../../paginador';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ClienteService } from '../../services/cliente.service';
@@ -5,11 +6,13 @@ import { Cliente } from '../../models/cliente.model';
 
 @Component({
   selector: 'app-clientes',
-  imports: [FormsModule],
+  imports: [Paginador, FormsModule],
   templateUrl: './clientes.html',
   styleUrl: './clientes.css'
 })
 export class Clientes implements OnInit {
+  readonly registros = new Pagina(() => this.listaClientes());
+
   auth = inject(AuthService);
   private clienteService = inject(ClienteService);
 
@@ -38,6 +41,7 @@ export class Clientes implements OnInit {
   }
 
   buscar(): void {
+    this.registros.ir(1);
     if (this.textoBusqueda.trim() === '') {
       this.cargarClientes();
       return;

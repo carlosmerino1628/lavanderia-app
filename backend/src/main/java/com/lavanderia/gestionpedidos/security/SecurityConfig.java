@@ -27,6 +27,7 @@ public class SecurityConfig {
                 .csrf(csrf -> csrf.disable())
                 .authorizeHttpRequests(auth -> auth
                     .requestMatchers("/api/auth/login").permitAll()
+                    .requestMatchers("/api/caja/actual","/api/caja/apertura","/api/caja/cierre").hasAnyRole("ADMIN","TRABAJADOR")
                     .requestMatchers("/api/usuarios/**", "/api/caja/**").hasRole("ADMIN")
                     .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/servicios/**").authenticated()
                     .requestMatchers("/api/servicios/**").hasRole("ADMIN")

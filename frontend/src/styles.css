@@ -47,3 +47,16 @@ app-root {
 app-root > main {
   flex: 1 0 auto;
 }
+
+@media print {
+  body:has(.ticket) *:has(.ticket) {
+    display:block !important;
+    overflow:visible !important;
+    width:100% !important;
+    padding:0 !important;
+    margin:0 !important;
+    border:none !important;
+    box-shadow:none !important;
+  }
+  body:has(.ticket) *:not(:has(.ticket), .ticket, .ticket *) {display:none !important}
+}

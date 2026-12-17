@@ -1,3 +1,6 @@
+import { Pagina, Paginador } from '../../paginador';
+import { AuthService } from '../../services/auth.service';
+import { Subscription } from 'rxjs';
 import { HttpClient } from '@angular/common/http';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -11,11 +14,12 @@ import { Servicio } from '../../models/servicio.model';
 
 @Component({
   selector: 'app-pedidos',
-  imports: [FormsModule, CurrencyPipe, DatePipe],
+  imports: [Paginador, FormsModule, CurrencyPipe, DatePipe],
   templateUrl: './pedidos.html',
   styleUrl: './pedidos.css',
 })
 export class Pedidos implements OnInit {
+  readonly carrito = new Pagina(() => this.detallesCarrito());
 
   private pedidoService = inject(PedidoService);
   private clienteService = inject(ClienteService);
@@ -67,16 +71,75 @@ export class Pedidos implements OnInit {
     });
   }
 
-  cargarPedidos(): void {
-    if (this.filtroEstado === 'TODOS') {
-      this.pedidoService.listar().subscribe({
-        next: (data) => this.listaPedidos.set(data),
+  auth = inject(AuthService);
+  nuevo = false;
+  abierto?: number;
+  pagina = 0;
+  cantidad = 10;
+  total = signal(0);
+  hoy = new Date().toLocaleDateString('sv-SE');
+  fecha = this.hoy;
+  pendientes = false;
+  texto = '';
+  cajaAbierta = signal(false);
+  private consulta?: Subscription;
+
+  get paginas() {
+    return Math.max(1, Math.ceil(this.total() / this.cantidad));
+  }
+  get fin() {
+    return Math.min(this.total(), (this.pagina + 1) * this.cantidad);
+  }
+  verHoy() {
+    this.fecha = this.hoy;
+    this.pendientes = false;
+    this.texto = '';
+    this.filtroEstado = 'TODOS';
+    this.cargarPedidos(0);
+  }
+  imprimir() {
+    window.print();
+  }
+  cancelar(id: number) {
+    if (confirm('¿Cancelar el pedido #' + id + '? Esta acción no se puede deshacer.'))
+      this.cambiarEstado(id, 'CANCELADO');
+  }
+  cargarPedidos(pagina = this.pagina): void {
+    this.consulta?.unsubscribe();
+    const params = {
+      pagina,
+      cantidad: this.cantidad,
+      estado: this.filtroEstado,
+      pendientes: this.pendientes,
+      texto: this.texto,
+      ...(this.fecha && !this.pendientes ? { fecha: this.fecha } : {}),
+    };
+    this.consulta = this.http
+      .get<{ pedidos: Pedido[]; total: number; abierta: boolean }>(
+        'http://localhost:8080/api/pedidos/pagina',
+        { params },
+      )
+      .subscribe({
+        next: (r) => {
+          this.total.set(r.total);
+          this.cajaAbierta.set(r.abierta);
+          if (!r.abierta) {
+            this.estadoPago = 'PENDIENTE';
+            this.importe = undefined;
+          }
+          if (pagina >= this.paginas) {
+            this.cargarPedidos(this.paginas - 1);
+            return;
+          }
+          this.pagina = pagina;
+          this.listaPedidos.set(r.pedidos);
+        },
+        error: (e) => {
+          this.listaPedidos.set([]);
+          this.total.set(0);
+          this.mensajeError.set(e.error?.mensaje || 'No se pudieron cargar los pedidos.');
+        },
       });
-    } else {
-      this.pedidoService.listarPorEstado(this.filtroEstado).subscribe({
-        next: (data) => this.listaPedidos.set(data),
-      });
-    }
   }
 
   agregarAlCarrito(): void {
@@ -103,6 +166,7 @@ export class Pedidos implements OnInit {
     };
 
     this.detallesCarrito.update((actual) => [...actual, nuevoDetalle]);
+    this.carrito.ir(this.carrito.paginas());
 
     // Limpiar solo los campos del ítem
     this.servicioSeleccionadoId = null;
@@ -121,12 +185,15 @@ export class Pedidos implements OnInit {
   guardando = signal(false);
   cobrando = signal(new Set<number>());
   private operacion = crypto.randomUUID();
-  private claves = new Map<number,string>();
+  private claves = new Map<number, string>();
 
   puedeAvanzar(p: Pedido, estado: string) {
-    const flujo = ['RECIBIDO','EN_PROCESO','LISTO','ENTREGADO'];
-    return flujo.indexOf(estado) === flujo.indexOf(p.estado || '') + 1 &&
-      (estado !== 'ENTREGADO' || p.estadoPago === 'PAGADO');
+    const flujo = ['RECIBIDO', 'EN_PROCESO', 'LISTO', 'ENTREGADO'];
+    return (
+      p.estado !== 'CANCELADO' &&
+      flujo.indexOf(estado) === flujo.indexOf(p.estado || '') + 1 &&
+      (estado !== 'ENTREGADO' || p.estadoPago === 'PAGADO')
+    );
   }
 
   guardarPedido(): void {
@@ -147,7 +214,10 @@ export class Pedidos implements OnInit {
     const nuevoPedido: Pedido = {
       operacion: this.operacion,
       cliente: { id: Number(this.clienteSeleccionadoId), nombre: '', telefono: '' },
-      fechaEntregaEstimada: this.entrega || undefined, estadoPago: this.estadoPago, importe: this.importe, metodo: this.metodo,
+      fechaEntregaEstimada: this.entrega || undefined,
+      estadoPago: this.estadoPago,
+      importe: this.importe,
+      metodo: this.metodo,
       observaciones: this.observaciones,
       detalles: this.detallesCarrito(),
     };
@@ -158,7 +228,8 @@ export class Pedidos implements OnInit {
         this.guardando.set(false);
         this.mostrarMensaje(`¡Pedido #${pedidoGuardado.id} registrado con éxito!`);
         this.limpiarFormularioPedido();
-        this.cargarPedidos();
+        this.nuevo = false;
+        this.verHoy();
       },
       error: (err) => {
         this.guardando.set(false);
@@ -178,7 +249,7 @@ export class Pedidos implements OnInit {
     if (!id) return;
     this.mensajeError.set('');
     this.pedidoService.actualizarEstado(id, nuevoEstado).subscribe({
-      error: e => {
+      error: (e) => {
         this.mensajeError.set(e.error?.mensaje || 'No se pudo actualizar el estado.');
         this.cargarPedidos();
       },
@@ -192,37 +263,43 @@ export class Pedidos implements OnInit {
   cobrar(p: Pedido) {
     if (!p.id) return;
     const id = p.id;
-    if(this.cobrando().has(id)) return;
-    this.cobrando.update(ids => new Set(ids).add(id));
-    const liberar = () => this.cobrando.update(ids => {
-      const copia = new Set(ids);
-      copia.delete(id);
-      return copia;
-    });
+    if (this.cobrando().has(id)) return;
+    this.cobrando.update((ids) => new Set(ids).add(id));
+    const liberar = () =>
+      this.cobrando.update((ids) => {
+        const copia = new Set(ids);
+        copia.delete(id);
+        return copia;
+      });
     const operacion = this.claves.get(id) || crypto.randomUUID();
-    this.claves.set(id,operacion);
-    this.http.post('http://localhost:8080/api/pedidos/' + id + '/pagos', {
-      operacion, abonadoPrevio: p.abonado ?? 0,
-      monto: this.cobros[id] ?? Number(((p.totalPagar ?? 0) - (p.abonado ?? 0)).toFixed(2)),
-      metodo: this.metodos[id] || 'EFECTIVO'
-    }).subscribe({
-      next: () => {
-        liberar();
-        this.claves.delete(id);
-        delete this.cobros[id];
-        this.mensajeError.set('');
-        this.mostrarMensaje('Pago registrado');
-        this.cargarPedidos();
-      },
-      error: e => {
-        liberar();
-        if(e.status === 409) {
+    this.claves.set(id, operacion);
+    this.http
+      .post('http://localhost:8080/api/pedidos/' + id + '/pagos', {
+        operacion,
+        abonadoPrevio: p.abonado ?? 0,
+        monto: this.cobros[id] ?? Number(((p.totalPagar ?? 0) - (p.abonado ?? 0)).toFixed(2)),
+        metodo: this.metodos[id] || 'EFECTIVO',
+      })
+      .subscribe({
+        next: () => {
+          liberar();
           this.claves.delete(id);
+          delete this.cobros[id];
+          this.mensajeError.set('');
+          this.mostrarMensaje('Pago registrado');
           this.cargarPedidos();
-        }
-        this.mensajeError.set(e.error?.mensaje || 'No se pudo confirmar el cobro. Verifica el saldo.');
-      }
-    });
+        },
+        error: (e) => {
+          liberar();
+          if (e.status === 409) {
+            this.claves.delete(id);
+            this.cargarPedidos();
+          }
+          this.mensajeError.set(
+            e.error?.mensaje || 'No se pudo confirmar el cobro. Verifica el saldo.',
+          );
+        },
+      });
   }
 
   limpiarFormularioPedido(): void {

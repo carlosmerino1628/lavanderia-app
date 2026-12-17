@@ -1,0 +1,196 @@
+<main class="container py-4">
+  <div class="d-flex justify-content-between mb-3">
+    <h2 class="text-lavanderia fw-bold">Caja diaria</h2>
+    <button class="btn btn-outline-secondary" (click)="cargar()">Actualizar</button>
+  </div>
+  @if (error()) {
+    <p role="alert" class="alert alert-danger">{{ error() }}</p>
+  }
+  @if (datos(); as d) {
+    <section class="card border-0 shadow-sm p-4 mb-4">
+      <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+        <h5>{{ d.dia | date: 'dd/MM/yyyy' }} · {{ d.estado }}</h5>
+        @if (d.estado === 'ABIERTA') {
+          <button class="btn btn-danger" (click)="mostrar(modal, 'cierre', 'Cerrar caja')">
+            Cerrar caja
+          </button>
+        } @else if (d.estado === 'CERRADA') {
+          <div>
+            <button class="btn btn-outline-primary" (click)="resumen.showModal()">
+              Ver cierre
+            </button>
+            @if (auth.esAdmin()) {
+              <button
+                class="btn btn-outline-danger ms-2"
+                (click)="mostrar(modal, 'reapertura', 'Reabrir caja')"
+              >
+                Reabrir caja
+              </button>
+            }
+          </div>
+        } @else {
+          <button class="btn btn-success" (click)="mostrar(modal, 'apertura', 'Abrir caja')">
+            Abrir caja
+          </button>
+        }
+      </div>
+      @if (d.anterior) {
+        <p class="alert alert-warning">Cierra la jornada anterior antes de abrir la de hoy.</p>
+      }
+      @if (d.turno; as t) {
+        <small>Abrió {{ t.abiertoPor }} · {{ t.apertura | date: 'HH:mm' }} · {{ t.motivo }}</small>
+      }
+      <div class="row g-3 mt-2">
+        @for (m of metodos; track m) {
+          <div class="col-6 col-md-3">
+            <small class="text-muted">{{ m }}</small
+            ><strong class="d-block fs-5">{{ d.montos[m] | currency: 'PEN' : 'S/ ' }}</strong>
+          </div>
+        }
+      </div>
+      <div class="bg-light p-3 mt-3 rounded d-flex flex-wrap justify-content-between gap-2">
+        <span>Base inicial {{ d.turno?.inicial || 0 | currency: 'PEN' : 'S/ ' }}</span>
+        <strong>Recaudado {{ total | currency: 'PEN' : 'S/ ' }}</strong>
+        <strong>Efectivo esperado {{ esperado | currency: 'PEN' : 'S/ ' }}</strong>
+      </div>
+    </section>
+    <section class="card border-0 shadow-sm p-4 mb-4">
+      <h5>Cobros de la jornada</h5>
+      <div class="table-responsive">
+        <table class="table align-middle">
+          <thead>
+            <tr>
+              <th>Hora</th>
+              <th>Ticket</th>
+              <th>Método</th>
+              <th>Responsable</th>
+              <th>Importe</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (m of cobros.filas(); track $index) {
+              <tr>
+                <td>{{ m[0] | date: 'HH:mm' }}</td>
+                <td>#{{ m[1] }}</td>
+                <td>{{ m[2] }}</td>
+                <td>{{ m[4] }}</td>
+                <td>{{ m[3] | currency: 'PEN' : 'S/ ' }}</td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="5">Sin cobros.</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+    <app-paginador [pagina]="cobros" nombre="cobros"></app-paginador>
+    </section>
+    <dialog #resumen class="border-0 shadow rounded p-4">
+      <h4>Cierre del {{ d.dia | date: 'dd/MM/yyyy' }}</h4>
+      @if (d.turno; as t) {
+        <p>{{ t.cerradoPor }} · {{ t.cierre | date: 'HH:mm' }}</p>
+        <p>
+          Contado {{ t.contado | currency: 'PEN' : 'S/ ' }} · Diferencia
+          {{ t.diferencia | currency: 'PEN' : 'S/ ' }}
+        </p>
+        <p>{{ t.observacion }}</p>
+      }
+      <p>Recaudado {{ total | currency: 'PEN' : 'S/ ' }}</p>
+      <button class="btn btn-secondary" (click)="resumen.close()">Volver</button>
+    </dialog>
+    <dialog
+      #modal
+      class="border-0 shadow rounded p-4"
+      style="width: 440px"
+      (cancel)="enviando() && $event.preventDefault()"
+    >
+      <form #form="ngForm" (ngSubmit)="guardar(modal)">
+        <h4>{{ titulo }}</h4>
+        <p>{{ auth.usuario()?.username }} · {{ d.dia | date: 'dd/MM/yyyy' }}</p>
+        @if (accion === 'cierre') {
+          <p>
+            Esperado {{ esperado | currency: 'PEN' : 'S/ ' }} · Recaudado
+            {{ total | currency: 'PEN' : 'S/ ' }}
+          </p>
+        }
+        @if (accion === 'reapertura') {
+          <p>
+            Se conservan la base y los cobros del día. El cierre anterior seguirá en el historial.
+          </p>
+        }
+        <label class="w-100"
+          >{{ accion === 'cierre' ? 'Efectivo contado' : 'Efectivo inicial' }} (S/)
+          <input
+            class="form-control"
+            type="number"
+            step="0.01"
+            min="0"
+            required
+            name="importe"
+            [(ngModel)]="importe"
+            [readonly]="accion === 'reapertura' && !!d.turno"
+        /></label>
+        @if (accion === 'cierre' && importe !== null) {
+          <p [class.text-danger]="diferencia !== 0">
+            Diferencia {{ diferencia | currency: 'PEN' : 'S/ ' }}
+          </p>
+        }
+        <label class="w-100 mt-3"
+          >{{ accion === 'reapertura' ? 'Motivo' : 'Observación' }}
+          {{ requiereNota ? '(obligatorio)' : '' }}
+          <textarea class="form-control" maxlength="250" [(ngModel)]="nota" name="nota"></textarea>
+        </label>
+        @if (fallo()) {
+          <p class="text-danger" role="alert">{{ fallo() }}</p>
+        }
+        <div class="d-flex justify-content-end gap-2 mt-3">
+          <button
+            type="button"
+            class="btn btn-light"
+            [disabled]="enviando()"
+            (click)="modal.close()"
+          >
+            Cancelar
+          </button>
+          <button
+            class="btn btn-lavanderia"
+            [disabled]="form.invalid || enviando() || (requiereNota && !nota.trim())"
+          >
+            Confirmar
+          </button>
+        </div>
+      </form>
+    </dialog>
+  }
+  @if (historial(); as h) {
+    <h5>Historial de cierres</h5>
+    @for (t of cierres.filas(); track t.id) {
+      <details class="card p-3 mb-2">
+        <summary>
+          {{ t.dia | date: 'dd/MM/yyyy' }} · {{ t.cierre | date: 'HH:mm' }} · {{ t.cerradoPor }} ·
+          Total del día {{ t.total | currency: 'PEN' : 'S/ ' }} · Diferencia
+          {{ t.diferencia | currency: 'PEN' : 'S/ ' }}
+        </summary>
+        <p>Apertura {{ t.apertura | date: 'dd/MM HH:mm' }} · {{ t.abiertoPor }} · {{ t.motivo }}</p>
+        <p>
+          Base S/ {{ t.inicial }} · Esperado S/ {{ t.esperado }} · Contado S/ {{ t.contado }} ·
+          {{ t.observacion }}
+        </p>
+      </details>
+    } @empty {
+      <p>Sin arqueos registrados.</p>
+    }
+
+    <app-paginador [pagina]="cierres" nombre="cierres"></app-paginador>
+    @for (c of antiguos.filas(); track c.dia) {
+      <p>
+        {{ c.dia }} · {{ c.responsable }} · {{ c.total | currency: 'PEN' : 'S/ ' }} · Cierre
+        anterior al arqueo
+      </p>
+    }
+
+    <app-paginador [pagina]="antiguos" nombre="cierres anteriores"></app-paginador>
+  }
+</main>

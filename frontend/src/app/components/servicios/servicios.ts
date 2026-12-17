@@ -1,3 +1,4 @@
+import { Pagina, Paginador } from '../../paginador';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { CurrencyPipe } from '@angular/common';
@@ -6,11 +7,13 @@ import { Servicio } from '../../models/servicio.model';
 
 @Component({
   selector: 'app-servicios',
-  imports: [FormsModule, CurrencyPipe],
+  imports: [Paginador, FormsModule, CurrencyPipe],
   templateUrl: './servicios.html',
   styleUrl: './servicios.css'
 })
 export class Servicios implements OnInit {
+  readonly registros = new Pagina(() => this.listaServicios());
+
   auth = inject(AuthService);
   private servicioService = inject(ServicioService);
 

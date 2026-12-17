@@ -112,6 +112,15 @@ public class PedidoServiceImpl implements PedidoService {
     public Pedido actualizarEstado(Long id, String nuevoEstado) {
         Pedido pedido = em.find(Pedido.class,id,jakarta.persistence.LockModeType.PESSIMISTIC_WRITE);
         if(pedido==null) throw new java.util.NoSuchElementException("Pedido inexistente.");
+        if("CANCELADO".equals(nuevoEstado)) {
+            var auth=org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
+            if(auth.getAuthorities().stream().noneMatch(a->a.getAuthority().equals("ROLE_ADMIN")))
+                throw new org.springframework.security.access.AccessDeniedException("Solo administración puede cancelar.");
+            if(!List.of("RECIBIDO","EN_PROCESO","LISTO").contains(pedido.getEstado()) || pedido.getAbonado().signum()!=0)
+                throw new com.lavanderia.gestionpedidos.exception.Conflicto("Solo se cancelan pedidos activos sin pagos.");
+            pedido.setEstado(nuevoEstado);
+            return pedido;
+        }
         var flujo=List.of("RECIBIDO","EN_PROCESO","LISTO","ENTREGADO");
         if(!flujo.contains(nuevoEstado)) throw new IllegalArgumentException("Estado desconocido.");
         if(!flujo.contains(pedido.getEstado()) || flujo.indexOf(nuevoEstado)!=flujo.indexOf(pedido.getEstado())+1)

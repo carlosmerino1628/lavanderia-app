@@ -1,3 +1,4 @@
+import { CajaDiaria } from './caja-diaria';
 import { Panel } from './panel';
 import { inject } from '@angular/core';
 import { AuthService } from './services/auth.service';
@@ -14,7 +15,7 @@ export const routes: Routes = [
   { path: 'login', component: Login },
   { path: '', pathMatch: 'full', canMatch: [() => inject(AuthService).esAdmin()], component: Panel },
   { path: '', component: Inicio, canActivate: [authGuard] },
-  { path: 'caja', component: Panel, canActivate: [authGuard, () => inject(AuthService).esAdmin() || inject(Router).createUrlTree(['/'],{queryParams:{acceso:'denegado'}})] },
+  { path: 'caja', component: CajaDiaria, canActivate: [authGuard] },
   { path: 'clientes', component: Clientes, canActivate: [authGuard] },
   { path: 'servicios', component: Servicios, canActivate: [authGuard] },
   { path: 'pedidos', component: Pedidos, canActivate: [authGuard] },

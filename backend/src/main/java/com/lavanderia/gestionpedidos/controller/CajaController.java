@@ -16,7 +16,19 @@ public class CajaController {
     }
 
     @PostMapping("/api/caja/cierre")
-    public Cierre cerrar() { return caja.cerrar(); }
+    public Turno cerrar(@RequestBody CajaService.Arqueo datos) { return caja.cerrar(datos); }
+
+    @PostMapping("/api/caja/apertura")
+    public Turno abrir(@RequestBody CajaService.Arqueo datos) { return caja.abrir(datos,false); }
+
+    @PostMapping("/api/caja/reapertura")
+    public Turno reabrir(@RequestBody CajaService.Arqueo datos) { return caja.abrir(datos,true); }
+
+    @GetMapping("/api/caja/actual")
+    public Map<String,Object> actual() { return caja.actual(); }
+
+    @GetMapping("/api/caja/historial")
+    public Map<String,Object> historial() { return caja.historial(); }
 
     @GetMapping("/api/caja")
     public Map<String,Object> resumen() { return caja.resumen(); }

@@ -125,7 +125,7 @@
                 </tr>
               </thead>
               <tbody>
-                @for (c of listaClientes(); track c.id) {
+                @for (c of registros.filas(); track c.id) {
                   <tr>
                     <td class="text-muted fw-semibold">#{{ c.id }}</td>
                     <td class="fw-bold text-lavanderia">{{ c.nombre }}</td>
@@ -160,6 +160,7 @@
               </tbody>
             </table>
           </div>
+          <app-paginador [pagina]="registros" nombre="clientes"></app-paginador>
         </div>
       </div>
     </div>

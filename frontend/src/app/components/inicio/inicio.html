@@ -154,7 +154,7 @@
               </tr>
             </thead>
             <tbody>
-              @for (item of servicios(); track item.id) {
+              @for (item of registros.filas(); track item.id) {
                 <tr>
                   <td class="ps-4 fw-semibold">{{ item.nombre }}</td>
                   <td>
@@ -175,6 +175,7 @@
             </tbody>
           </table>
         </div>
+          <app-paginador [pagina]="registros" nombre="tarifas"></app-paginador>
       </div>
     </div>
   </div>

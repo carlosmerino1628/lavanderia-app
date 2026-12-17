@@ -14,7 +14,7 @@ describe('Menú por perfil', () => {
       const html = fixture.nativeElement as HTMLElement;
       expect(!!html.querySelector('nav')).toBe(rol !== 'ANONIMO');
       for (const ruta of ['usuarios','caja']) {
-        expect(!!html.querySelector('a[href="/'+ruta+'"]')).toBe(rol === 'ADMIN');
+        expect(!!html.querySelector('a[href="/'+ruta+'"]')).toBe(ruta==='caja' ? rol!=='ANONIMO' : rol==='ADMIN');
       }
     });
   }

@@ -1,0 +1,4 @@
+
+@media print {
+  .ticket input, .ticket button, .ticket select {display:none}
+}
